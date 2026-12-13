@@ -4,7 +4,6 @@ from telegram import (
     Update,
     ReplyKeyboardRemove)
 
-import io
 import time
 import openai
 import asyncio
@@ -13,7 +12,7 @@ from typing import Dict
 
 from db.MySqlConn import config
 from buttons import get_project_root
-from utils.error_report import build_full_report, build_summary, check_throttle, error_key
+from utils.error_report import build_summary, check_throttle, error_key
 from config import (
     TYPING_REPLY,
     logger)
@@ -80,23 +79,14 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
 
 
 async def notify_developer(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Send a short summary to the developer with the full report attached as a file."""
+    """Send a short error summary to the developer."""
     error = context.error
     try:
         should_notify, suppressed = check_throttle(error_key(error))
         if not should_notify:
             return
-        summary = build_summary(update, error, suppressed)
-        report = build_full_report(update, error, context.chat_data, context.user_data)
-        document = io.BytesIO(report.encode("utf-8"))
-        document.name = f'error-{time.strftime("%Y%m%d-%H%M%S")}.txt'
-        try:
-            await context.bot.send_document(
-                chat_id=config["DEVELOPER_CHAT_ID"], document=document,
-                caption=summary, parse_mode=ParseMode.HTML)
-        except Exception:
-            logger.exception("Failed to send error report document, falling back to text")
-            await context.bot.send_message(
-                chat_id=config["DEVELOPER_CHAT_ID"], text=summary, parse_mode=ParseMode.HTML)
+        await context.bot.send_message(
+            chat_id=config["DEVELOPER_CHAT_ID"], text=build_summary(update, error, suppressed),
+            parse_mode=ParseMode.HTML)
     except Exception:
         logger.exception("Failed to notify developer about an error")

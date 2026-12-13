@@ -1,6 +1,5 @@
 """Build compact, readable error notifications for the developer chat."""
 import html
-import json
 import time
 import traceback
 from pathlib import Path
@@ -120,18 +119,3 @@ def _build_summary(update: object, error: BaseException, suppressed: int, detail
     lines.append(f"🕒 {time.strftime('%Y-%m-%d %H:%M:%S')}")
 
     return "\n".join(lines)
-
-
-def build_full_report(update: object, error: BaseException, chat_data=None, user_data=None) -> str:
-    tb_string = "".join(traceback.format_exception(None, error, error.__traceback__))
-    update_obj = update.to_dict() if isinstance(update, Update) else str(update)
-    return (
-        f"error type = {type(error).__module__}.{type(error).__name__}\n"
-        f"error = {error}\n"
-        f"user = {describe_user(update)}\n"
-        f"message = {describe_message(update)}\n\n"
-        f"{tb_string}\n"
-        f"context.chat_data = {chat_data}\n"
-        f"context.user_data = {user_data}\n\n"
-        f"update = {json.dumps(update_obj, indent=2, ensure_ascii=False, default=str)}\n"
-    )
